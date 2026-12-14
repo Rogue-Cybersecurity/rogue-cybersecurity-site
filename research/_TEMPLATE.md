@@ -1,8 +1,9 @@
-# Research note publishing template and sanitization checklist
+# Research note publishing guide and sanitization checklist
 
-> Internal working document. It is **not** linked from the site. Because Cloudflare Pages
-> serves the repository root, this file is still reachable by URL. Keep it free of
-> sensitive content.
+> Contributor guide for anyone preparing a research note for this site. It lives at the
+> repository root, outside `public/`, so it is part of the public repository but is not
+> served by the website. Like everything in this public repository, it is visible on
+> GitHub, so keep it free of sensitive content.
 
 Use this when turning a sanitized research draft into a public page.
 
@@ -42,12 +43,12 @@ Keep, when safe and useful for defenders:
 
 ## 4. Build the page
 
-1. Copy `research/mcp-tool-poisoning-template.html` to `research/<yyyy-mm-dd>-<short-slug>.html`.
+1. Copy `public/research/mcp-tool-poisoning-template.html` to `public/research/<yyyy-mm-dd>-<short-slug>.html`.
 2. Remove the placeholder notice, the `noindex` robots meta tag, and every bracketed placeholder.
 3. Fill in the title, dates, summary, observations, indicators, guidance, and references.
-4. Add the page to `research.html` (newest first) and to the "Latest notes" list on `index.html`.
-5. Add the page URL to `sitemap.xml`.
-6. Use only classes from `css/style.css`. Do not add inline `style=""` attributes, `<style>` blocks, `<script>`, or event handler attributes. The Content-Security-Policy in `_headers` blocks them.
+4. Add the page to `public/research.html` (newest first) and to the "Latest notes" list on `public/index.html`.
+5. Add the page URL to `public/sitemap.xml`.
+6. Use only classes from `public/css/style.css`. Do not add inline `style=""` attributes, `<style>` blocks, `<script>`, or event handler attributes. The Content-Security-Policy in `public/_headers` blocks them.
 7. Do not load external fonts, scripts, images, or embeds.
 
 ## 5. Review and approval
@@ -56,9 +57,11 @@ Keep, when safe and useful for defenders:
 - [ ] Independent security test of the site change recorded (headers, links, no secrets).
 - [ ] Change record and release gate signed off.
 - [ ] Owner approval recorded before publishing.
+- [ ] Only reviewed, approved content is committed to any branch of this public repository.
+      Unreviewed drafts stay outside the repository (see the preview-deployment notes in DEPLOY.md).
 
 ## 6. Local check before pushing
 
 ```bash
-python3 -m http.server 8080   # from the repo root, then open http://localhost:8080/
+python3 -m http.server 8080 --directory public   # from the repo root, then open http://localhost:8080/
 ```
