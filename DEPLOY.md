@@ -12,26 +12,31 @@ Target repository: **https://github.com/Rogue-Cybersecurity/rogue-cybersecurity-
 
 ```
 rogue-cybersecurity-site/
-├── index.html                 Home: what the project is, MCP tool-poisoning focus, latest notes
-├── research.html              Research notes index
-├── about.html                 Mission, principles, responsible disclosure stance
-├── 404.html                   Not-found page (Cloudflare Pages serves it automatically)
-├── favicon.svg                Site icon
-├── css/
-│   └── style.css              Single shared stylesheet, light and dark via prefers-color-scheme
+├── public/                    Published site: the Pages build output directory
+│   ├── index.html             Home: what the project is, MCP tool-poisoning focus, latest notes
+│   ├── research.html          Research notes index
+│   ├── about.html             Mission, principles, responsible disclosure stance
+│   ├── 404.html               Not-found page (Cloudflare Pages serves it automatically)
+│   ├── favicon.svg            Site icon
+│   ├── css/
+│   │   └── style.css          Single shared stylesheet, light and dark via prefers-color-scheme
+│   ├── research/
+│   │   └── mcp-tool-poisoning-template.html   Placeholder note layout (labelled template, noindex)
+│   ├── .well-known/
+│   │   └── security.txt       RFC 9116 security contact (placeholder marked TODO)
+│   ├── _headers               Security headers
+│   ├── _redirects             Reserved for path redirects (www -> apex uses a Redirect Rule)
+│   ├── robots.txt
+│   └── sitemap.xml
 ├── research/
-│   ├── mcp-tool-poisoning-template.html   Placeholder note layout (labelled template, noindex)
-│   └── _TEMPLATE.md           Publishing guide + sanitization checklist
-├── .well-known/
-│   └── security.txt           RFC 9116 security contact (placeholder marked TODO)
-├── _headers                   Security headers
-├── _redirects                 Reserved for path redirects (www -> apex uses a Redirect Rule)
-├── robots.txt
-├── sitemap.xml
+│   └── _TEMPLATE.md           Contributor guide: publishing + sanitization checklist (not published)
 ├── .gitignore
 ├── README.md
 └── DEPLOY.md                  This checklist
 ```
+
+Only `public/` is published. `README.md`, `DEPLOY.md`, and `research/_TEMPLATE.md` stay at the
+repository root so Cloudflare Pages does not serve them (see section 4).
 
 **Purpose:** the public site of the Rogue Cybersecurity independent personal research
 project. It publishes clean, sanitized, defender-oriented research notes, starting with
@@ -135,7 +140,9 @@ git push -u origin main
 ### Recommended repo hardening (after the first push)
 
 - Turn on MFA or passkeys on the GitHub account.
-- Settings > Branches: protect `main` (require pull requests if you want review before publishing).
+- Protect `main`: require pull requests, and block force-pushes and branch deletion. A ruleset
+  doing this was added on Dec 13, 2026 (it requires no approvals, so the owner can merge their
+  own pull requests). Changes reach `main` only through a pull request.
 - Settings > Code security: enable secret scanning and push protection.
 
 ---
@@ -156,13 +163,61 @@ git push -u origin main
    - **Production branch:** `main`
    - **Framework preset:** `None`
    - **Build command:** leave empty
-   - **Build output directory:** `/` (repository root)
+   - **Build output directory:** `public` (only the site files; keeps `README.md`, `DEPLOY.md`, and
+     `research/_TEMPLATE.md` out of the published site)
    - Root directory, environment variables: leave default or empty. None are needed.
 6. Click **Save and Deploy**. Wait for the deployment to succeed, then open
    `https://rogue-cybersecurity-site.pages.dev` and check that the home page, Research,
    About, and the stylesheet load.
 
-Every later push to `main` deploys automatically. Other branches get preview URLs.
+Every later change merged to `main` deploys automatically. By default, other branches and pull
+requests get public preview URLs; turn that off before or right after the first deploy
+(section 3a-2).
+
+### 3a-2. Preview deployments (do this before or right after the first deploy)
+
+By default, Cloudflare Pages builds a preview deployment for every branch and pull request
+that is not `main`, and those preview URLs (`<hash>.rogue-cybersecurity-site.pages.dev` and the
+branch alias `<branch>.rogue-cybersecurity-site.pages.dev`) are **public**. Because this
+repository is public and changes go through pull-request branches, a draft that has not been
+through sanitization review could be published at a preview URL. The `_headers` rules apply on
+pages.dev too, but they do not stop anyone from viewing the content.
+
+**Recommended: turn preview deployments off (production branch only).**
+
+1. **Workers & Pages > rogue-cybersecurity-site > Settings > Build > Branch control**.
+2. Under **Preview branch control**, select **None** ("Turns off automatic builds for all
+   preview branches").
+3. Leave **Production branch control** as it is: production branch `main`, with automatic
+   production deployments enabled.
+4. Click **Save**.
+5. Check: push a commit to a pull-request branch and confirm that the project's
+   **Deployments** list shows no new preview deployment for it.
+
+With **None**, only merges to `main` are deployed. Review changes on a local copy instead
+(`python3 -m http.server 8080 --directory public`).
+
+**Alternative, if previews are wanted later: protect them with Cloudflare Access.**
+
+1. **Workers & Pages > rogue-cybersecurity-site > Settings > General > Enable access policy**.
+2. In **Zero Trust > Access > Applications**, open the Pages application that was created and
+   set its policy to allow only the owner's login.
+3. Note the limit: this protects preview URLs only. It does **not** protect the production
+   `rogue-cybersecurity-site.pages.dev` hostname or the custom domains. That is fine here, because
+   production is meant to be public.
+
+**Rule regardless of the setting:** only reviewed, approved content is committed to any
+branch of this public repository. Unreviewed drafts stay outside the repository.
+
+**Production pages.dev hostname:** `rogue-cybersecurity-site.pages.dev` stays reachable after the
+custom domains are attached and serves the same public site, so it is a duplicate rather than
+a leak. If you want search engines to skip it, you can add a host-specific rule to
+`public/_headers` later (optional, not done here):
+
+```
+https://rogue-cybersecurity-site.pages.dev/*
+  X-Robots-Tag: noindex
+```
 
 ### 3b. DNS baseline ("before"), read-only public lookup
 
@@ -178,6 +233,29 @@ Recorded Dec 13, 2026, about 9:35 PM ET, from public DNS:
 | _dmarc.roguecybersecurity.com | TXT | `v=DMARC1; p=quarantine` |
 | roguecybersecurity.com | A / AAAA / CNAME | none |
 | www.roguecybersecurity.com | A / AAAA / CNAME | none |
+| **PENDING owner dashboard check** | | The www row above is **superseded**. See the re-check below. The real record list, proxy states, and origins can only be confirmed in the Cloudflare dashboard. |
+
+**Re-check: PENDING owner dashboard check.** Later read-only public lookups no longer match
+the www row above. Public DNS-over-HTTPS (cloudflare-dns.com), Dec 13, 2026, 10:00 PM ET:
+
+| Name | Type | Public answer (10:00 PM ET) |
+|---|---|---|
+| roguecybersecurity.com | A / AAAA / CNAME | none |
+| www.roguecybersecurity.com | A | 104.21.16.1, 104.21.32.1 (Cloudflare proxy addresses) |
+| www.roguecybersecurity.com | AAAA | 2606:4700:3030::6815:1001, 2606:4700:3030::6815:2001 (Cloudflare proxy addresses) |
+| *.roguecybersecurity.com | A / AAAA | same Cloudflare proxy addresses as www |
+| mail.roguecybersecurity.com | A / AAAA | same Cloudflare proxy addresses as www |
+| roguecybersecurity.com | CAA | none |
+| roguecybersecurity.com | DS | present (DNSSEC enabled; answers AD=true) |
+| rogue-cybersecurity-site.pages.dev | A / AAAA / CNAME | NXDOMAIN |
+
+NS, MX, SPF, protonmail-verification, and DMARC were unchanged from the table above.
+Public DNS shows that www and other subdomains resolve through Cloudflare's proxy. It does
+**not** show which records exist in the dashboard, whether they are a wildcard record or
+separate records, what they point to, or what they serve. **PENDING owner dashboard check:**
+before adding custom domains, the owner exports or screenshots **DNS > Records**, identifies
+any www, wildcard, or `mail` web records and their purpose, and this baseline is then updated
+with the confirmed state.
 
 Before changing anything, also **export or screenshot** the zone in the dashboard:
 **roguecybersecurity.com > DNS > Records**. Use **Import and Export > Export** if shown, or
@@ -197,8 +275,11 @@ custom domain Pages creates **one proxied CNAME** for that hostname, pointing at
 flattening. Pages only adds records for the hostnames you attach. It does not modify MX
 records or TXT records (SPF, protonmail-verification, DMARC).
 
-Because the baseline shows **no existing A, AAAA, or CNAME on the apex or www**, Pages
-should not need to replace anything.
+The apex has no existing A, AAAA, or CNAME in public DNS, so Pages should not need to
+replace anything there. For **www**, public DNS shows Cloudflare proxy addresses (see the
+PENDING owner dashboard check in 3b), so www may already have a record or be covered by a
+wildcard. Do not assume Pages has nothing to replace on www: review any conflict prompt, and
+do not attach www until the owner has checked the dashboard.
 
 > **Warning:** if Pages reports that a record already exists on the apex or www, it will
 > offer to replace **only that conflicting A/AAAA/CNAME web record**. Review it before
@@ -234,16 +315,91 @@ On the free plan, Redirect Rules are available within the plan's rule limit.
 
 - **SSL/TLS > Overview:** encryption mode **Full (strict)**.
 - **SSL/TLS > Edge Certificates:** turn on **Always Use HTTPS**. Keep **Minimum TLS Version** at 1.2.
-- **HSTS:** `_headers` already sends
-  `Strict-Transport-Security: max-age=31536000; includeSubDomains` on site responses.
-  Leave the dashboard HSTS setting (**SSL/TLS > Edge Certificates > HTTP Strict Transport
-  Security (HSTS) > Enable HSTS**) **off for now**. Turn it on later only if you want it,
-  starting with a short max-age. Cautions:
-  - `includeSubDomains` makes browsers force HTTPS on **every** subdomain for the max-age
-    period. Only enable it once every current and planned subdomain serves HTTPS.
-  - Do **not** tick **Preload** or submit to the preload list. Removal is slow and affects all browsers.
+- **HSTS:** the effective HSTS policy comes from the repository, not the dashboard.
+  `public/_headers` sends `Strict-Transport-Security: max-age=31536000` on every site response,
+  so HSTS is **on** for browsers that visit the site whatever the dashboard setting says.
+  The header deliberately does **not** include `includeSubDomains`, because public DNS shows
+  other subdomains (a wildcard and `mail.`) resolving through Cloudflare and their HTTPS
+  readiness has not been confirmed.
+  - Leave the dashboard HSTS setting (**SSL/TLS > Edge Certificates > HTTP Strict Transport
+    Security (HSTS) > Enable HSTS**) **off**. If it were turned on, it would add a second HSTS
+    policy at the edge, and its `includeSubDomains` option would apply to every subdomain.
+  - Add `includeSubDomains` to `public/_headers` later only after confirming that every existing
+    subdomain that serves HTTP, wildcard names included, works over HTTPS.
+  - Do **not** enable **Preload** or submit to the preload list. Removal is slow and affects all browsers.
   - Mail delivery (Proton Mail MX) is not affected by HSTS, which only applies to browsers.
-- **Email records:** do not enable DNSSEC changes or touch Email Routing. The domain uses Proton Mail MX.
+- **DNSSEC:** DNSSEC is already enabled for this zone (a DS record is published, and public
+  answers are marked authenticated). **Leave it enabled and unchanged.** There is nothing to
+  turn on for the web deploy. DNSSEC is separate from mail: it signs DNS answers and does not
+  change the Proton Mail MX, SPF, or DMARC records. Do not disable it. Disabling DNSSEC, or
+  moving DNS away from Cloudflare, would need the DS record at the registrar to be removed
+  first, or lookups could fail.
+- **Email records:** do not change Email Routing or any mail records. The domain uses Proton Mail MX.
+
+### 3f. CAA records (plan only; the owner applies it, optional but recommended)
+
+The zone currently publishes no CAA records, so any publicly trusted certificate authority
+(CA) may issue certificates for the domain. CAA records limit issuance to named CAs. They are
+defence in depth and do not affect mail.
+
+Cloudflare's documentation (SSL/TLS > Reference > Certificate authorities, and SSL/TLS >
+Edge certificates > Add CAA records, checked Dec 13, 2026) lists these CAA values for the
+CAs Cloudflare uses:
+
+| CA | CAA value | Used for |
+|---|---|---|
+| Let's Encrypt | `letsencrypt.org` | Universal SSL |
+| Google Trust Services | `pki.goog` | Universal SSL |
+| SSL.com | `ssl.com` | Universal SSL |
+| Sectigo | `sectigo.com` | Backup certificates |
+
+DigiCert is not on Cloudflare's current list, so it is not included. Cloudflare notes that
+the list "is not exhaustive, and other CAs might be added or removed for operational
+reasons", and that when Universal SSL is active and any CAA record is added, Cloudflare adds
+the CAA records it needs automatically. Those automatic records do not appear in the
+dashboard but are visible with `dig`. Re-check the docs before applying.
+
+Proposed records (owner applies, after the Pages deploy is stable):
+
+| Name | Type | Flags | Tag | Value |
+|---|---|---|---|---|
+| roguecybersecurity.com | CAA | 0 | issue | `letsencrypt.org` |
+| roguecybersecurity.com | CAA | 0 | issue | `pki.goog` |
+| roguecybersecurity.com | CAA | 0 | issue | `ssl.com` |
+| roguecybersecurity.com | CAA | 0 | issue | `sectigo.com` |
+| roguecybersecurity.com | CAA | 0 | issuewild | `letsencrypt.org` |
+| roguecybersecurity.com | CAA | 0 | issuewild | `pki.goog` |
+| roguecybersecurity.com | CAA | 0 | issuewild | `ssl.com` |
+| roguecybersecurity.com | CAA | 0 | issuewild | `sectigo.com` |
+| roguecybersecurity.com | CAA | 0 | iodef | `mailto:<address chosen by owner>` (optional) |
+
+Steps:
+
+1. **roguecybersecurity.com > DNS > Records > Add record**, Type **CAA**, Name `roguecybersecurity.com`,
+   Tag **Only allow specific hostnames**, CA domain name as in the table. Repeat for each row.
+2. Add the `issuewild` rows (Tag **Only allow wildcards**) as well, because public DNS shows a
+   wildcard name resolving through Cloudflare. If any `issuewild` record exists, it controls
+   wildcard certificates.
+3. Optional: add the `iodef` row (Tag **Send violation reports to URL**) with a reporting
+   address the owner chooses and monitors.
+4. Verify with a public lookup (`dig roguecybersecurity.com CAA +short`), then confirm the site
+   still loads over HTTPS after the next certificate renewal. If a certificate fails to
+   renew, remove the CAA records and re-check Cloudflare's list.
+5. Do not change MX, SPF, DMARC, or other TXT records while doing this.
+
+### 3g. Cloudflare account hardening
+
+- Turn on **two-factor authentication** for the Cloudflare account (**My Profile >
+  Authentication**). A hardware security key or passkey is preferred over an authenticator app.
+  Store the backup codes somewhere safe, outside the account.
+- Keep account membership limited to the owner.
+- **API tokens:** Git-connected Pages does not need an API token, so do not create one. If a
+  token is ever needed, give it the least privilege: **Account > Cloudflare Pages > Edit**,
+  scoped to this one account only, with **no Zone DNS edit** permission, a short expiry, and
+  an IP restriction if practical. Revoke it when it is no longer needed. Never store a token
+  in this repository.
+- Review the Cloudflare audit log (**Manage Account > Audit Log**) after changes.
+
 
 ---
 
@@ -251,21 +407,22 @@ On the free plan, Redirect Rules are available within the plan's rule limit.
 
 | File | What it does |
 |---|---|
-| `index.html`, `research.html`, `about.html` | Home, research index, and about pages (mission, principles, responsible disclosure). |
-| `research/mcp-tool-poisoning-template.html` | Placeholder research-note layout, clearly labelled as a template and marked `noindex`. Contains no findings. |
-| `404.html` | Friendly not-found page. Pages serves it with a 404 status for unknown paths. |
-| `css/style.css` | One shared stylesheet: responsive layout, light/dark via `prefers-color-scheme`, visible focus styles, skip link. System fonts only. |
-| `favicon.svg` | Simple shield icon. |
-| `_headers` | For all paths: strict CSP (`default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; ... frame-ancestors 'none'; upgrade-insecure-requests`), HSTS (1 year, includeSubDomains, no preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` disabling camera, microphone, geolocation, payment, USB and similar, plus COOP, CORP, and `X-Permitted-Cross-Domain-Policies: none`. Also sets `text/plain` for `security.txt` and `noindex` for `research/_TEMPLATE.md`. |
-| `_redirects` | Comments only, reserved for future path redirects. Pages `_redirects` cannot do hostname redirects, so www to apex uses a Redirect Rule (3d). |
-| `robots.txt` | Allows all crawlers and points to the sitemap. |
-| `sitemap.xml` | Lists `/`, `/research.html`, `/about.html`. |
-| `.well-known/security.txt` | RFC 9116 file. **Contact is a TODO placeholder** (`mailto:TODO@roguecybersecurity.com`). Expires 2027-12-01. |
-| `research/_TEMPLATE.md` | How to turn a sanitized draft into a page, with a sanitization checklist: strip victim and sensor IPs, internal hostnames, credentials, personal data, and honeypot/sensor fingerprints; keep defender-useful IOCs. |
+| `public/index.html`, `public/research.html`, `public/about.html` | Home, research index, and about pages (mission, principles, responsible disclosure). |
+| `public/research/mcp-tool-poisoning-template.html` | Placeholder research-note layout, clearly labelled as a template and marked `noindex`. Contains no findings. |
+| `public/404.html` | Friendly not-found page. Pages serves it with a 404 status for unknown paths. Its asset and navigation links are root-relative so it works at any missing path. |
+| `public/css/style.css` | One shared stylesheet: responsive layout, light/dark via `prefers-color-scheme`, visible focus styles, skip link. System fonts only. |
+| `public/favicon.svg` | Simple shield icon. |
+| `public/_headers` | For all paths: strict CSP (`default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; ... frame-ancestors 'none'; upgrade-insecure-requests`), HSTS (1 year, no includeSubDomains, no preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` disabling camera, microphone, geolocation, payment, USB and similar, plus COOP, CORP, and `X-Permitted-Cross-Domain-Policies: none`. Also sets `text/plain` for `security.txt`. |
+| `public/_redirects` | Comments only, reserved for future path redirects. Pages `_redirects` cannot do hostname redirects, so www to apex uses a Redirect Rule (3d). |
+| `public/robots.txt` | Allows all crawlers and points to the sitemap. |
+| `public/sitemap.xml` | Lists `/`, `/research.html`, `/about.html`. |
+| `public/.well-known/security.txt` | RFC 9116 file. **Contact is a TODO placeholder** (`mailto:TODO@roguecybersecurity.com`). Expires 2027-12-01. |
+| `research/_TEMPLATE.md` | Contributor guide (repository root, not published): how to turn a sanitized draft into a page, with a sanitization checklist: strip victim and sensor IPs, internal hostnames, credentials, personal data, and honeypot/sensor fingerprints; keep defender-useful IOCs. |
 | `README.md`, `DEPLOY.md` | Project overview and this checklist. |
 
-Note: because Pages serves the repository root, `README.md`, `DEPLOY.md`, and
-`research/_TEMPLATE.md` are publicly reachable by URL. They contain no secrets. Do not add any.
+Note: the Pages build output directory is `public/`, so `README.md`, `DEPLOY.md`, and
+`research/_TEMPLATE.md` are not served by the website. They are still visible in this public
+GitHub repository and contain no secrets. Do not add any.
 
 Local checks done: tidy found no HTML errors (only a false warning about `aria-current`,
 which is valid ARIA); all internal links and fragments resolve; no inline styles, scripts,
@@ -286,8 +443,8 @@ git remote add origin https://github.com/Rogue-Cybersecurity/rogue-cybersecurity
 git push -u origin main
 ```
 
-Before pushing, review the pages and decide the `security.txt` contact address (it can be
-changed later). Under the Rogue change policy, publishing also goes through the recorded
+The initial push is done. Before the Cloudflare Pages deploy, decide the `security.txt`
+contact address (still a TODO) and complete the owner dashboard check of DNS (section 3b). Under the Rogue change policy, publishing also goes through the recorded
 test and approval gate.
 
 ---
@@ -303,9 +460,12 @@ curl -sI https://roguecybersecurity.com/ | head -1                  # HTTP/2 200
 curl -sI http://roguecybersecurity.com/ | grep -i '^location'       # https://roguecybersecurity.com/
 curl -sI https://www.roguecybersecurity.com/ | grep -iE '^(HTTP|location)'   # 301 -> https://roguecybersecurity.com/ (after the Redirect Rule)
 curl -sI https://roguecybersecurity.com/does-not-exist | head -1    # 404
+curl -s  https://roguecybersecurity.com/research/nope/deep | grep stylesheet   # 404 page references /css/style.css
+for f in README.md DEPLOY.md research/_TEMPLATE.md; do curl -s -o /dev/null -w "$f %{http_code}\n" https://roguecybersecurity.com/$f; done   # expect 404 for each
 
 # Security headers
 curl -sI https://roguecybersecurity.com/ | grep -iE 'content-security-policy|strict-transport-security|x-content-type-options|x-frame-options|referrer-policy|permissions-policy'
+#   expect strict-transport-security: max-age=31536000   (no includeSubDomains)
 
 # security.txt
 curl -si https://roguecybersecurity.com/.well-known/security.txt | head -20
@@ -321,12 +481,14 @@ dig TXT _dmarc.roguecybersecurity.com +short
 # New web records
 dig roguecybersecurity.com A +short
 dig www.roguecybersecurity.com A +short
+dig roguecybersecurity.com CAA +short    # only after the optional CAA records in 3f are added
 ```
 
 - [ ] Header check passes on https://securityheaders.com/?q=roguecybersecurity.com (expect grade A or A+).
 - [ ] https://observatory.mozilla.org/ shows the CSP, HSTS, and other headers.
 - [ ] SSL Labs (https://www.ssllabs.com/ssltest/analyze.html?d=roguecybersecurity.com) shows a valid certificate.
-- [ ] Compare **DNS > Records** with the "before" export or screenshot: MX and TXT identical; only the two Pages CNAMEs added.
+- [ ] Compare **DNS > Records** with the "before" export or screenshot: MX and TXT identical; the only web-record changes are the Pages CNAMEs for the apex and www (www depends on the pending dashboard check in 3b).
 - [ ] Send a test email to an address on the domain and confirm it still arrives.
 - [ ] Open the site in a browser, check the console for CSP errors, and check mobile layout and dark mode.
-- [ ] Replace the `security.txt` TODO contact and update `Expires` before 2027-12-01.
+- [ ] Confirm preview deployments are set to **None** (section 3a-2).
+- [ ] Replace the `security.txt` TODO contact (before release) and update `Expires` before 2027-12-01.
