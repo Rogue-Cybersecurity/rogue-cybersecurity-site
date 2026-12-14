@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rogue Cybersecurity: defender-oriented security research</title>
+  <meta name="description" content="Independent personal research project publishing sanitized, defender-oriented security research notes, starting with MCP (Model Context Protocol) tool poisoning.">
+  <link rel="canonical" href="https://roguecybersecurity.com/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="inner">
+      <a class="brand" href="index.html">
+        <img src="favicon.svg" alt="" width="28" height="28">
+        Rogue Cybersecurity
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <ul>
+        <li><a href="index.html" aria-current="page">Home</a></li>
+        <li><a href="research.html">Research</a></li>
+        <li><a href="about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <p class="eyebrow">Independent security research</p>
+    <h1>Research for defenders</h1>
+    <p class="lede">Rogue Cybersecurity is a personal research project. It studies attacker behaviour observed by dedicated research sensors and publishes sanitized notes that help defenders detect and reduce risk.</p>
+
+    <h2>Current focus: MCP tool poisoning</h2>
+    <p>The first line of research looks at <strong>tool poisoning</strong> against servers that speak the Model Context Protocol (MCP). In this attack, a server exposes tool descriptions or metadata that contain hidden instructions. Those instructions try to steer an AI client or agent that loads them. The goal of our notes is to explain the patterns defenders should watch for and the controls that limit the damage.</p>
+
+    <h2>Latest notes</h2>
+    <ul class="cards">
+      <li class="card">
+        <span class="tag tag-placeholder">Placeholder</span>
+        <h3>No research notes published yet</h3>
+        <p>The first MCP tool-poisoning note will appear on the <a href="research.html">Research</a> page after it has been sanitized, reviewed, and approved. Nothing on this site reports findings until then.</p>
+      </li>
+    </ul>
+
+    <h2>How we work</h2>
+    <ul class="principles wide">
+      <li class="card">
+        <h3>Passive observation</h3>
+        <p>Research draws on passive collection by isolated sensors. We do not probe or attack third-party systems.</p>
+      </li>
+      <li class="card">
+        <h3>Sanitized before publishing</h3>
+        <p>Every note is checked to remove victim data, credentials, and anything that could identify or expose the sensors.</p>
+      </li>
+      <li class="card">
+        <h3>Useful to defenders</h3>
+        <p>Notes focus on detection, hardening, and indicators that defenders can act on.</p>
+      </li>
+    </ul>
+  </main>
+
+  <footer class="site-footer">
+    <div class="inner">
+      <p>Rogue Cybersecurity is an independent personal research project.</p>
+      <ul>
+        <li><a href="research.html">Research</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="about.html#disclosure">Disclosure</a></li>
+        <li><a href=".well-known/security.txt">security.txt</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

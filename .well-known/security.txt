@@ -1,0 +1,9 @@
+# Rogue Cybersecurity - security contact (RFC 9116)
+# TODO: replace the placeholder Contact below with a monitored address
+#       (for example a dedicated security@ mailbox on this domain), then
+#       remove this comment block.
+Contact: mailto:TODO@roguecybersecurity.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://roguecybersecurity.com/.well-known/security.txt
+Policy: https://roguecybersecurity.com/about.html#disclosure

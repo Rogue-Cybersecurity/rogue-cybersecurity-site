@@ -1,0 +1,8 @@
+# Cloudflare Pages redirects: https://developers.cloudflare.com/pages/configuration/redirects/
+#
+# The www -> apex redirect is handled by a Cloudflare Redirect Rule (see DEPLOY.md,
+# section 3d). Pages _redirects does not support domain-level (hostname) redirects,
+# so a rule such as "https://www.roguecybersecurity.com/* ..." would be ignored here.
+#
+# Add path-only redirects below as pages move, for example:
+# /old-page.html /research.html 301
